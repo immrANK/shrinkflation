@@ -612,7 +612,8 @@ elif SECTION == "Market drivers":
 elif SECTION == "Live model (boosting)":
     st.title("Live gradient-boosting model")
     st.caption("A gradient-boosting regressor is trained on the reconstructed UPC sample to predict ln(package price) from size, "
-               "brand, nutrition, claims, category and year. Charts refresh once after each settings change, without frame-by-frame flicker.")
+               "brand, nutrition, claims, category and year. Scrub the iteration control to update the charts through training; "
+               "they also refresh when model settings change.")
     st.subheader("Find and verify model settings")
     st.caption("Price is a continuous target, so this model has no classification accuracy. The recommendation uses the lowest "
                "RMSE on a held-out validation split; R² is shown alongside it.")
@@ -638,10 +639,18 @@ elif SECTION == "Live model (boosting)":
     lr = c[1].select_slider("Learning rate", [0.03, 0.05, 0.1, 0.2], value=0.1, key="model_lr")
     depth = c[2].slider("Max depth", 2, 6, 3, key="model_depth")
     res = train_staged(n_est, lr, depth)
+    iteration = st.slider(
+        "Plot through iteration",
+        min_value=1,
+        max_value=n_est,
+        value=n_est,
+        key=f"model_iteration_{n_est}",
+        help="Scrub through the fitted stages to update the charts and metrics.",
+    )
     ph = {"kpi": st.empty()}
     r1, r2 = st.columns(2); r3, r4 = st.columns(2)
     ph.update(f1=r1.empty(), f2=r2.empty(), f3=r3.empty(), f4=r4.empty())
-    render_live(res, n_est, ph, n_est)
+    render_live(res, iteration, ph, n_est)
     if benchmark is not None:
         current_rmse = res["te_rmse"][-1]
         current_r2 = res["te_r2"][-1]
